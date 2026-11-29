@@ -7,7 +7,7 @@
     const PLUGIN_ID = 'role-display';
     const ROLE_DATA_URL =
         'https://raw.githubusercontent.com/OBS-Akuma/Ubuntu-client/refs/heads/main/assets/roledata.json';
-    const TARGET_BANNED_ROLE = 'wwWMWn'; // <-- fixed: only this value = BANNED
+    const TARGET_BANNED_ROLE = 'wwWM';
 
     function loadEnabled() {
         try {
@@ -29,6 +29,7 @@
 
     let profileObserver = null;
     let mappingPromise = null;
+    let scheduleTimer = null;
 
     function saveEnabled() {
         try {
@@ -55,8 +56,11 @@
         return v || null;
     }
 
+    // Scoped to the profile modal so sibling-plugin nodes can't be picked up.
     function getShortId() {
-        const node = document.querySelector('.copy-cont .value');
+        const modal = document.querySelector('.profile-modal-cont');
+        const scope = modal || document;
+        const node = scope.querySelector('.copy-cont .value');
         if (!node) return null;
         return cleanId(node.textContent);
     }
@@ -88,13 +92,8 @@
                 return null;
             }
 
-            console.log('[RoleDisplay] Sending payload:', {
-                WNmwwM: shortId,
-                wMWnwWNm: true
-            });
-
             const response = await fetch(
-                'https://api2.kirka.io/api/WwWMnNm/wmnWMwWN',
+                'https://api2.kirka.io/api/WmMwwWn/wmnWNwWM',
                 {
                     method: 'POST',
                     headers: {
@@ -102,8 +101,8 @@
                         'Authorization': `Bearer ${token}`
                     },
                     body: JSON.stringify({
-                        WNmwwM: shortId,
-                        wMWnwWNm: true
+                        WWnwNwm: shortId,
+                        wMWwmnNW: true
                     })
                 }
             );
@@ -132,21 +131,23 @@
     }
 
     function getDisplayRole(userData) {
-        // Banned ONLY when WwWMnmNw === "wwWMWn"
-        if (userData.WwWMnmNw === TARGET_BANNED_ROLE) {
+        // Banned ONLY when WmMwwnNW === "wwWM"
+        if (userData.WmMwwnNW === TARGET_BANNED_ROLE) {
             return { text: 'BANNED', isBanned: true };
         }
 
-        const roleCode = userData.wnwWN || null;
-        const roleColor = normColor(userData.wMWnNwW);
+        const roleCode = userData.WmMwwnWN || null;
+        const roleColor = normColor(userData.wMWnwmWN);
 
+        // Only a mapped value is a role. If neither the role code nor the
+        // color resolves in the mapping, it's USER — never the raw value.
         if (roleCode && roleMapping?.[roleCode]) {
             return { text: roleMapping[roleCode], isBanned: false };
         }
         if (roleColor && roleMapping?.[roleColor]) {
             return { text: roleMapping[roleColor], isBanned: false };
         }
-        return { text: roleCode || 'USER', isBanned: false };
+        return { text: 'USER', isBanned: false };
     }
 
     function fitRoleText(element, maxPx = 20, minPx = 10) {
@@ -169,16 +170,32 @@
     function createRoleCard(userData) {
         if (!enabled || !userData) return;
 
-        const kloCard = document.querySelector('.card.k-d');
-        if (!kloCard) return;
+        // Never clone an already-injected card.
+        const source = document.querySelector('.card.k-d:not(.role-klo-card)');
+        if (!source) return;
 
         removeRoleCard();
 
         const roleInfo = getDisplayRole(userData);
-        const roleColor = normColor(userData.wMWnNwW);
 
-        const newCard = kloCard.cloneNode(true);
+        // Only color the value when a real mapped role resolved.
+        const isKnownRole =
+            !roleInfo.isBanned &&
+            roleInfo.text !== 'USER' &&
+            !!(
+                (userData.WmMwwnWN && roleMapping?.[userData.WmMwwnWN]) ||
+                (normColor(userData.wMWnwmWN) &&
+                    roleMapping?.[normColor(userData.wMWnwmWN)])
+            );
+        const roleColor = isKnownRole ? normColor(userData.wMWnwmWN) : null;
+
+        const newCard = source.cloneNode(true);
         newCard.className = 'card k-d role-klo-card';
+
+        // Defensive: strip sibling-plugin nodes from the clone.
+        newCard
+            .querySelectorAll('.clan-role-injected')
+            .forEach(n => n.remove());
 
         const statName = newCard.querySelector('.stat-name');
         if (statName) {
@@ -200,7 +217,7 @@
             requestAnimationFrame(() => fitRoleText(statValue));
         }
 
-        kloCard.after(newCard);
+        source.after(newCard);
     }
 
     async function init() {
@@ -328,13 +345,11 @@
         return true;
     }
 
-    function startObserver() {
-        if (profileObserver) return;
-
-        profileObserver = new MutationObserver(() => {
+    // Debounced so sibling plugins' DOM writes don't cause a re-clone storm.
+    function scheduleInit() {
+        clearTimeout(scheduleTimer);
+        scheduleTimer = setTimeout(() => {
             if (!enabled) return;
-
-            // best-effort, never blocks profile detection
             addSettings();
 
             const shortId = getShortId();
@@ -345,6 +360,26 @@
             ) {
                 init();
             }
+        }, 250);
+    }
+
+    function startObserver() {
+        if (profileObserver) return;
+
+        profileObserver = new MutationObserver(mutations => {
+            if (!enabled) return;
+
+            // Ignore mutations caused by ourselves or the clan-role plugin.
+            const relevant = mutations.some(m => {
+                const t = m.target;
+                if (!(t instanceof Element)) return true;
+                if (t.closest('.role-klo-card')) return false;
+                if (t.closest('.clan-role-injected')) return false;
+                if (t.classList?.contains('clan-role-injected')) return false;
+                return true;
+            });
+
+            if (relevant) scheduleInit();
         });
 
         profileObserver.observe(document.body, {

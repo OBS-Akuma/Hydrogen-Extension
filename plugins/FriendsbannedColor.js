@@ -5,17 +5,15 @@
     window.__HYDROGEN_FRIENDS_BANNED_COLOR__ = true;
 
     const PLUGIN_ID = 'friends-banned-color';
-    const API_URL = 'https://api2.kirka.io/api/WwWMnNm';
-    const TARGET_ROLE = 'wwWMWn';
+    const API_URL = 'https://api2.kirka.io/api/WmMwwWn';
+    const TARGET_ROLE = 'wwWM';
 
-    // How long a fetched friends list stays fresh before a re-fetch is allowed
     const CACHE_TTL_MS = 60_000;
 
     function loadEnabled() {
         try {
             const raw = localStorage.getItem('sm_plugin_' + PLUGIN_ID);
             const settings = raw ? JSON.parse(raw) : {};
-
             return typeof settings.enabled === 'boolean'
                 ? settings.enabled
                 : false;
@@ -52,36 +50,18 @@
 
     function el(tag, className, text) {
         const element = document.createElement(tag);
-
         if (className) element.className = className;
         if (text !== undefined) element.textContent = text;
-
         return element;
     }
 
-    // ------------------------------------------------------------------
-    // Friends panel detection
-    // ------------------------------------------------------------------
-
-    /**
-     * Returns the friends panel container if it's currently mounted/visible.
-     * Adjust the selector if your build uses a different container class.
-     */
     function getFriendsPanel() {
-        // The .friend elements live inside this container in the Kirka UI.
-        // We use the first .friend's closest scroll container as the anchor.
         const firstFriend = document.querySelector('.friend[data-v-97c118c6]');
         if (!firstFriend) return null;
 
-        // Walk up to a reasonable panel boundary (the list wrapper).
-        // Falling back to firstFriend.parentElement is safe and narrow.
         return firstFriend.closest('.friends-list, .friends, .list') ||
             firstFriend.parentElement;
     }
-
-    // ------------------------------------------------------------------
-    // API fetch (cached + de-duplicated)
-    // ------------------------------------------------------------------
 
     function isCacheFresh() {
         return (
@@ -113,9 +93,11 @@
 
                 const data = await response.json();
 
-                filteredFriends = (data.wnwWmWNM || [])
-                    .filter(friend => friend.WwWMnmNw === TARGET_ROLE)
-                    .map(friend => friend.WwWMnmwN);
+                // Friends list array is "wnwWmNWM"; role field is
+                // "WmMwwnNW"; nickname is "WmMwwnWN".
+                filteredFriends = (data.wnwWmNWM || [])
+                    .filter(friend => friend.WmMwwnNW === TARGET_ROLE)
+                    .map(friend => friend.WmMwwnWN);
 
                 filteredFriendsSet = new Set(filteredFriends);
                 lastFetchTime = Date.now();
@@ -134,10 +116,6 @@
 
         return fetchInFlight;
     }
-
-    // ------------------------------------------------------------------
-    // Styling
-    // ------------------------------------------------------------------
 
     function restoreStyles() {
         styledFriends.forEach((original, nickname) => {
@@ -163,8 +141,6 @@
                     });
                 }
 
-                // Only write when the style actually differs — avoids
-                // re-triggering the MutationObserver.
                 if (nickname.style.color !== 'var(--red-3)') {
                     nickname.style.color = 'var(--red-3)';
                 }
@@ -186,14 +162,8 @@
         });
     }
 
-    // ------------------------------------------------------------------
-    // Refresh orchestration
-    // ------------------------------------------------------------------
-
     async function refresh({ force = false } = {}) {
         if (!enabled) return;
-
-        // Don't hit the API at all if the friends panel isn't on screen.
         if (!getFriendsPanel()) return;
 
         await fetchFriendsList({ force });
@@ -218,10 +188,6 @@
             restoreStyles();
         }
     }
-
-    // ------------------------------------------------------------------
-    // Toggle control
-    // ------------------------------------------------------------------
 
     function makeToggleControl() {
         const root = el('div', 'sm-plugin-toggle-control');
@@ -250,10 +216,8 @@
 
         function sync() {
             checkbox.checked = enabled;
-
             offButton.classList.toggle('sm-selected', !enabled);
             onButton.classList.toggle('sm-selected', enabled);
-
             offButton.setAttribute('aria-pressed', String(!enabled));
             onButton.setAttribute('aria-pressed', String(enabled));
         }
@@ -308,7 +272,6 @@
 
     function addSettings() {
         const pluginsTab = document.getElementById('tab-plugins');
-
         if (!pluginsTab) return false;
 
         if (
@@ -322,10 +285,6 @@
         pluginsTab.appendChild(createSettings());
         return true;
     }
-
-    // ------------------------------------------------------------------
-    // Observers
-    // ------------------------------------------------------------------
 
     function start() {
         addSettings();
@@ -344,9 +303,6 @@
             });
         }
 
-        // Watch ONLY the friends panel, not the whole body.
-        // Re-resolve the panel target each time the observer is (re)attached,
-        // because the friends list may be unmounted/remounted on navigation.
         function observeFriendsPanel() {
             const panel = getFriendsPanel();
             if (!panel) return;
@@ -371,8 +327,6 @@
 
         observeFriendsPanel();
 
-        // Route changes: re-check for the friends panel and re-attach the
-        // observer, but only refresh when the panel is actually visible.
         urlObserver = new MutationObserver(() => {
             if (location.href === lastUrl) return;
 
@@ -383,7 +337,6 @@
                 friendObserver = null;
             }
 
-            // Give the SPA a moment to swap the route, then re-attach.
             setTimeout(() => {
                 observeFriendsPanel();
                 scheduleRefresh();
@@ -395,10 +348,6 @@
             subtree: true
         });
 
-        // If the friends list mounts lazily (e.g. user opens the tab after
-        // page load), the urlObserver won't catch it. A lightweight poll
-        // that does NOT call the API — it only re-attaches the observer
-        // when the panel appears — handles that case.
         const panelWatchInterval = setInterval(() => {
             if (!getFriendsPanel()) return;
             if (friendObserver) return;
@@ -407,7 +356,6 @@
             scheduleRefresh();
         }, 1000);
 
-        // Ensure the interval is torn down if the plugin is disabled.
         const originalSetEnabled = setEnabled;
         setEnabled = function (value) {
             if (!value) {
