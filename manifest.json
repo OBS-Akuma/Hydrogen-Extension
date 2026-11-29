@@ -2,7 +2,7 @@
 {
   "manifest_version": 3,
   "name": "Hydrogen",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "description": "Browser Client",
 
   "icons": {
@@ -72,8 +72,8 @@
         "plugins/CustomPlayerColor.js",
         "plugins/RoleDisplay.js",
         "plugins/FriendsbannedColor.js",
-        "plugins/TwichNews.js",
         "plugins/SbAndBt.js",
+        "plugins/ClanRank.js",
         "plugins/SkinTextureDownloader.js",
         "plugins/ItemPriceInfo.js"
       ],
