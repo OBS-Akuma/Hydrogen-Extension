@@ -4,6 +4,7 @@
   "Raw CSS": "Type or paste CSS in the box and it applies by itself after you stop typing. Empty the box to remove it.",
   "Custom Player Color": "Choose head and body colors to customize your player model. Turn the plugin on to apply them, or use Reset Colors to restore the defaults.",
   "Role Display": "Turn it on to display player roles on profiles. Turn it off to remove the role card.",
+  "Clan Role": "Turn it on to show a player's clan rank (Leader, Officer, or Newbie) next to their clan tag on profiles.",
   "Friends Banned Color": "Turn it on to highlight banned players in your friends list.",
   "Twitch News": "Turn it on to show live Kirka streamers and active Twitch Drops in the lobby.",
   "Map & Skybox Textures": "Turn it on to browse and apply custom map textures and skyboxes.",
