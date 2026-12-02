@@ -2,7 +2,7 @@
 {
   "manifest_version": 3,
   "name": "Hydrogen",
-  "version": "0.0.6",
+  "version": "0.0.5",
   "description": "Browser Client",
 
   "icons": {
@@ -75,7 +75,8 @@
         "plugins/SbAndBt.js",
         "plugins/ClanRank.js",
         "plugins/SkinTextureDownloader.js",
-        "plugins/ItemPriceInfo.js"
+        "plugins/ItemPriceInfo.js",
+        "plugins/LowestScores.js"
       ],
       "run_at": "document_start",
       "world": "MAIN"
